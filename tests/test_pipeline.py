@@ -69,6 +69,11 @@ class TestPipeline(Env):
             WHERE json_valid(r.payload) AND json_extract(r.payload, '$.updated_at') > s.updated_at
         """)  # fmt: skip
         self.assertEqual(stale, 0)
+        # the event log keeps every valid event, the state table only the newest
+        behind = scalar(self.con, """
+            SELECT COUNT(*) FROM stg_orders s WHERE s.updated_at <
+              (SELECT MAX(updated_at) FROM stg_order_events e WHERE e.order_id = s.order_id)""")
+        self.assertEqual(behind, 0)
 
     def test_changed_file_is_refused(self):
         self.backfill("2026-01-02")

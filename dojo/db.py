@@ -65,6 +65,17 @@ CREATE TABLE IF NOT EXISTS stg_orders (
     source_file TEXT NOT NULL,
     last_run_id TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS stg_order_events (       -- every valid event, an audit trail
+    file_path   TEXT NOT NULL,
+    line_no     INTEGER NOT NULL,
+    order_id    TEXT NOT NULL,
+    status      TEXT NOT NULL,
+    order_ts    TEXT NOT NULL,
+    updated_at  TEXT NOT NULL,
+    arrival_date TEXT NOT NULL,
+    PRIMARY KEY (file_path, line_no)
+);
+CREATE INDEX IF NOT EXISTS ix_stg_order_events_order ON stg_order_events (order_id, updated_at);
 CREATE TABLE IF NOT EXISTS dim_product (
     product_id TEXT PRIMARY KEY, name TEXT, category TEXT, unit_price REAL
 );

@@ -10,7 +10,7 @@ who order before they exist in the customer feed, and customers who move cities.
 
 ```
 landing/ (files)            warehouse.db (SQLite)
- orders/date=D/*.jsonl  ->  raw_orders ----> stg_orders --+--> fct_orders --> mart_daily_revenue
+ orders/date=D/*.jsonl  ->  raw_orders ----> stg_orders (+ stg_order_events) --+--> fct_orders --> mart_daily_revenue
  customers/date=D/*.csv ->  raw_customers -> dim_customer (SCD2) --+
  products/products.csv  ->  dim_product (SCD1) -------------------+
                             ops_*: file manifest, quarantine, schema drift, watermarks,
@@ -25,7 +25,7 @@ python -m dojo backfill 2026-01-01 2026-01-30    # run the pipeline day by day (
 python -m dojo status                            # what ran, what warned
 python -m dojo tables                            # row counts per table
 python -m dojo sql "SELECT * FROM mart_daily_revenue ORDER BY order_date"
-python -m unittest -v                            # 15 tests
+python -m unittest -v                            # 15 tests, ~4 s
 ```
 
 On Windows use `py -m dojo ...` if `python` isn't on your PATH. Put SQL in double quotes.
@@ -58,4 +58,9 @@ python -m dojo reset                             # wipe the warehouse, keep land
 On Windows PowerShell set variables with `$env:DOJO_LOOKBACK_DAYS=0` (and
 `Remove-Item Env:DOJO_LOOKBACK_DAYS` to clear); in cmd.exe use `set DOJO_LOOKBACK_DAYS=0`.
 
-The learning guide with 12 labs lives alongside this repo.
+## Learn
+
+- **`docs/LABS.md`**: the learning guide, 12 labs plus a troubleshooting playbook and design questions.
+- **`CLAUDE.md`**: project rules and context for Claude Code. With Claude Code you can run
+  `/lab 5` to be coached through a lab, or `/verify` after you change something.
+- Keep your own notes in `JOURNAL.md`.

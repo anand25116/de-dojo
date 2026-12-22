@@ -106,6 +106,7 @@ def stage_orders(con: sqlite3.Connection, day: str, run_id: str) -> int:
     ).fetchall()
 
     latest: dict[str, dict] = {}
+    events: list[tuple] = []
     bad, drift = [], {}
     for r in raw:
         try:
@@ -115,6 +116,8 @@ def stage_orders(con: sqlite3.Connection, day: str, run_id: str) -> int:
             continue
         for f in unknown:
             drift.setdefault(f, r["file_path"])
+        events.append((r["file_path"], r["line_no"], rec["order_id"], rec["status"],
+                       rec["order_ts"], rec["updated_at"], day))
         rec["source_file"] = r["file_path"]
         rec["run_id"] = run_id
         cur = latest.get(rec["order_id"])
@@ -126,6 +129,9 @@ def stage_orders(con: sqlite3.Connection, day: str, run_id: str) -> int:
         for i, rec in enumerate(rows):
             chaos.maybe_crash("stage_orders", i, len(rows))
             con.execute(UPSERT, rec)
+        con.executemany(
+            "INSERT INTO stg_order_events VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING", events
+        )
         con.executemany(
             "INSERT INTO ops_quarantine (source, file_path, line_no, payload, reason, run_id) "
             "VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING",

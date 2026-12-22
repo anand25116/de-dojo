@@ -17,6 +17,9 @@ from datetime import date, datetime, timedelta
 
 from dojo import dimensions, facts, ingest, marts, quality, staging
 
+# Errors that will fail the same way every time: retrying them only wastes time.
+NON_RETRYABLE = (quality.DataQualityError, ingest.ChangedFileError)
+
 
 @dataclass
 class Task:
@@ -76,11 +79,11 @@ def run_day(con: sqlite3.Connection, day: str, backoff_s: float = 0.5) -> bool:
                 err = f"{type(e).__name__}: {e}"
                 _log(con, run_id, day, t.name, attempt, "failed", None, err, started)
                 print(f"  x {t.name} attempt {attempt}: {err}")
-                if attempt <= t.retries and not isinstance(e, quality.DataQualityError):
+                if attempt <= t.retries and not isinstance(e, NON_RETRYABLE):
                     time.sleep(backoff_s * 2 ** (attempt - 1))
                     continue
                 state[t.name] = "failed"
-                if not isinstance(e, (quality.DataQualityError, ingest.ChangedFileError)):
+                if not isinstance(e, NON_RETRYABLE):
                     traceback.print_exc(limit=2)
                 break
             else:
